@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>證件浮水印</title>
+<meta name="theme-color" content="#1f4e8c">
+<meta name="description" content="在自己的裝置上替證件照片加浮水印，照片不會上傳。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>證件浮水印</h1>
+  <p class="safe">🔒 照片只在這台裝置上處理，不會上傳到網路</p>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>1. 浮水印文字</h2>
+    <label class="field">公司名稱
+      <input id="company" type="text" placeholder="例如：○○股份有限公司" autocomplete="off">
+    </label>
+    <label class="switch">
+      <input id="dateOn" type="checkbox" checked>
+      <span>加上日期</span>
+      <input id="date" type="date">
+    </label>
+    <details>
+      <summary>修改文字樣板</summary>
+      <label class="field">樣板（<code>{公司}</code> 會換成上面填的公司名稱）
+        <input id="template" type="text">
+      </label>
+      <button type="button" id="resetTemplate" class="link">恢復預設樣板</button>
+    </details>
+    <p class="hint" id="textPreview"></p>
+  </section>
+
+  <section class="panel">
+    <h2>2. 浮水印樣式</h2>
+    <div class="colors" role="radiogroup" aria-label="顏色">
+      <label><input type="radio" name="color" value="#4a4a4a"><span style="background:#4a4a4a"></span>灰</label>
+      <label><input type="radio" name="color" value="#d11a1a"><span style="background:#d11a1a"></span>紅</label>
+      <label><input type="radio" name="color" value="#1546c0"><span style="background:#1546c0"></span>藍</label>
+    </div>
+    <label class="range">字的大小 <input id="size" type="range" min="3" max="12" step="0.5"></label>
+    <label class="range">透明度（越右越明顯）<input id="opacity" type="range" min="15" max="80" step="5"></label>
+    <label class="range">疏密（越右越密）<input id="density" type="range" min="1" max="10" step="1"></label>
+    <button type="button" id="resetStyle" class="link">恢復預設樣式</button>
+  </section>
+
+  <section class="panel">
+    <h2>3. 選擇照片</h2>
+    <label class="field">這是誰的？（選填，只用在檔名，不會印在照片上）
+      <input id="owner" type="text" placeholder="例如：王小明" autocomplete="off">
+    </label>
+    <label class="pick">
+      <input id="files" type="file" accept="image/*" multiple>
+      ＋ 選擇照片（可一次選多張）
+    </label>
+    <div id="cards"></div>
+  </section>
+
+  <section class="panel actions" id="actions" hidden>
+    <button type="button" id="export" class="primary">完成並輸出</button>
+    <button type="button" id="shareAgain" class="primary" hidden>點這裡分享</button>
+    <button type="button" id="download" class="link">改用下載</button>
+    <button type="button" id="clearAll" class="link danger">清除全部照片</button>
+    <p class="hint" id="status"></p>
+  </section>
+</main>
+
+<template id="cardTpl">
+  <article class="card">
+    <div class="card-head">
+      <strong class="num"></strong>
+      <select class="type">
+        <option value="">類型（未選）</option>
+        <option>身分證正面</option>
+        <option>身分證反面</option>
+        <option>存摺封面</option>
+      </select>
+      <button type="button" class="remove" title="移除這張">✕</button>
+    </div>
+    <p class="mode-hint"></p>
+    <div class="stage"><canvas></canvas></div>
+    <div class="card-tools">
+      <button type="button" class="toggle"></button>
+      <button type="button" class="rotate">↻ 旋轉 90°</button>
+      <button type="button" class="reset">重設角落</button>
+    </div>
+  </article>
+</template>
+
+<script src="app.js"></script>
+</body>
+</html>
