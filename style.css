@@ -50,3 +50,4 @@ button { font: inherit; cursor: pointer; }
 .sw-red { background: #d11a1a; }
 .sw-blue { background: #1546c0; }
 input:focus::placeholder { color: transparent; }
+.sample { display: block; width: 100%; max-width: 420px; aspect-ratio: 856 / 540; border-radius: 10px; border: 1px solid #dde2ea; margin: 4px 0 6px; }

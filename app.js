@@ -372,7 +372,12 @@ function renderFinal(card) {
   const ctx = out.getContext('2d');
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
   ctx.drawImage(base, 0, 0);
+  drawWatermark(ctx, W, H);
+  return out;
+}
 
+// 在畫布上鋪滿浮水印（照片輸出和樣式預覽共用）
+function drawWatermark(ctx, W, H) {
   const st = currentStyle(), lines = watermarkLines();
   const fs = Math.max(10, Math.min(W, H) * st.size / 100);
   ctx.font = `700 ${fs}px system-ui, "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
@@ -400,7 +405,22 @@ function renderFinal(card) {
     }
   }
   ctx.restore();
-  return out;
+}
+
+// 樣式預覽：用示意卡片（不是真實證件）即時顯示浮水印效果
+function drawSample() {
+  const cv = document.getElementById('sample');
+  const W = 856, H = 540;               // 身分證比例 85.6 × 54 mm
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#eef1ee'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#c9d3cc';
+  ctx.fillRect(50, 120, 190, 240);                       // 大頭照位置
+  [[290, 140, 420], [290, 200, 340], [290, 260, 380], [290, 320, 260], [50, 430, 560]]
+    .forEach(([x, y, w]) => ctx.fillRect(x, y, w, 26));  // 假資料線
+  ctx.fillStyle = '#9aa69e'; ctx.font = '700 34px system-ui, sans-serif';
+  ctx.fillText('示意卡片', 50, 80);
+  drawWatermark(ctx, W, H);
 }
 
 function drawPreview(card) {
@@ -418,6 +438,7 @@ function refreshAll() {
   el.textPreview.textContent = '浮水印文字：\n' + watermarkLines().join('\n');
   el.date.disabled = !el.dateOn.checked;
   saveSettings();
+  drawSample();
   clearTimeout(refreshTimer);
   refreshTimer = setTimeout(() => cards.forEach(c => c.mode === 'preview' && drawPreview(c)), 120);
 }
