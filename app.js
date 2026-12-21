@@ -522,6 +522,7 @@ loadSettings();
 [el.company, el.template, el.date].forEach(i => i.addEventListener('input', refreshAll));
 [el.dateOn, el.size, el.opacity, el.density].forEach(i => i.addEventListener('input', refreshAll));
 document.querySelectorAll('input[name=color]').forEach(r => r.addEventListener('change', refreshAll));
+$('clearCompany').onclick = () => { el.company.value = ''; refreshAll(); el.company.focus(); };
 $('resetTemplate').onclick = () => { el.template.value = DEFAULT_TEMPLATE; refreshAll(); };
 $('resetStyle').onclick = () => { applyStyle(DEFAULT_STYLE); refreshAll(); };
 el.files.addEventListener('change', async () => { await addFiles(el.files.files); el.files.value = ''; });
@@ -529,7 +530,7 @@ el.exportBtn.onclick = () => doExport(false);
 el.download.onclick = () => doExport(true);
 el.shareAgain.onclick = () => pendingFiles && shareFiles(pendingFiles);
 el.clearAll.onclick = () => {
-  if (!confirm('確定要清除所有照片嗎？')) return;
+  if (!confirm('確定要清除所有照片和姓名嗎？（公司名稱會保留）')) return;
   cards.splice(0).forEach(c => c.node.remove());
   el.owner.value = '';
   renumber();

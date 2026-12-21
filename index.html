@@ -22,9 +22,11 @@
 <main>
   <section class="panel">
     <h2>1. 浮水印文字</h2>
-    <label class="field">公司名稱
+    <label class="field" for="company">公司名稱</label>
+    <div class="clearable">
       <input id="company" type="text" placeholder="例如：○○股份有限公司" autocomplete="off">
-    </label>
+      <button type="button" id="clearCompany" class="x" title="清除公司名稱" aria-label="清除公司名稱">✕</button>
+    </div>
     <label class="switch">
       <input id="dateOn" type="checkbox" checked>
       <span>加上日期</span>
@@ -71,7 +73,7 @@
     <button type="button" id="export" class="primary">完成並輸出</button>
     <button type="button" id="shareAgain" class="primary" hidden>點這裡分享</button>
     <button type="button" id="download" class="link">改用下載</button>
-    <button type="button" id="clearAll" class="link danger">清除全部照片</button>
+    <button type="button" id="clearAll" class="link danger">清除照片和姓名</button>
     <p class="hint" id="status"></p>
   </section>
 </main>

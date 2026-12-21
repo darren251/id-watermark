@@ -1,5 +1,5 @@
 /* Service Worker：讓 App 沒網路也能開（只快取 App 本身，照片不會被存） */
-const VERSION = 'v5';
+const VERSION = 'v6';
 const APP_CACHE = 'app-' + VERSION;
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];

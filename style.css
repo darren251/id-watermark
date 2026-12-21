@@ -51,3 +51,7 @@ button { font: inherit; cursor: pointer; }
 .sw-blue { background: #1546c0; }
 input:focus::placeholder { color: transparent; }
 .sample { display: block; width: 100%; max-width: 420px; aspect-ratio: 856 / 540; border-radius: 10px; border: 1px solid #dde2ea; margin: 4px 0 6px; }
+.clearable { position: relative; margin: -6px 0 10px; }
+.clearable input { width: 100%; padding: 10px 44px 10px 10px; font-size: 1rem; border: 1px solid #c8ced8; border-radius: 8px; }
+.clearable .x { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border: none; background: none; color: #5b6478; font-size: 1.1rem; border-radius: 50%; }
+.clearable .x:hover { background: #eef1f5; }
