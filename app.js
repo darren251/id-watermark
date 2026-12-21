@@ -2,7 +2,7 @@
 'use strict';
 
 const DEFAULT_TEMPLATE = '僅供 {公司} 薪資轉帳使用，他用無效';
-const DEFAULT_STYLE = { color: '#4a4a4a', size: 6, opacity: 40, density: 5 };
+const DEFAULT_STYLE = { color: '#4a4a4a', size: 6, opacity: 40, density: 4 };
 const WORK_MAX = 3200;   // 校正時使用的原圖最長邊（避免手機記憶體不夠）
 const OUT_MAX = 1600;    // 輸出照片最長邊
 const STORE_KEY = 'idwm-settings-v1';
@@ -380,8 +380,8 @@ function renderFinal(card) {
   const lineH = fs * 1.3;
   const blockW = Math.max(...lines.map(l => ctx.measureText(l).width));
   const blockH = lineH * lines.length;
-  const gap = fs * (4.2 - st.density * 0.38);          // 疏密：1 最疏、10 最密
-  const stepX = blockW + gap, stepY = blockH + gap * 0.9;
+  const gap = fs * (6 - st.density * 0.45);            // 疏密：1 最疏、10 最密
+  const stepX = blockW + gap, stepY = blockH + gap * 1.2;
   const diag = Math.hypot(W, H);
 
   ctx.save();
