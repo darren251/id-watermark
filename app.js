@@ -92,11 +92,11 @@ function makeCard(src) {
   node.querySelector('.remove').onclick = () => removeCard(card);
   node.querySelector('.toggle').onclick = () => setMode(card, card.mode === 'edit' ? 'preview' : 'edit');
   node.querySelector('.rotate').onclick = () => rotateCard(card);
-  node.querySelector('.reset').onclick = () => { card.corners = FULL(); card.warped = null; drawEditor(card); };
+  node.querySelector('.reset').onclick = () => { card.corners = FULL(); card.warped = null; card.zoom = 1; card.ox = 0; card.oy = 0; drawEditor(card); };
   card.typeSel.onchange = () => card.typeSel.classList.toggle('unset', !card.typeSel.value);
   card.typeSel.classList.add('unset');
   setupDrag(card);
-  setMode(card, 'edit');
+  setMode(card, 'preview');
   return card;
 }
 
@@ -116,11 +116,13 @@ function renumber() {
 function setMode(card, mode) {
   card.mode = mode;
   card.node.classList.toggle('preview', mode === 'preview');
-  card.node.querySelector('.toggle').textContent = mode === 'edit' ? '✓ 完成校正，看預覽' : '✎ 回去校正角落';
+  card.node.querySelector('.toggle').textContent = mode === 'edit' ? '✓ 完成，看預覽' : '✂ 裁邊／拉正';
   card.node.querySelector('.mode-hint').textContent = mode === 'edit'
-    ? '拖曳四個藍色圓點，對準證件的四個角。歪的、斜拍的都會被拉正，背景會被裁掉。'
-    : '這是輸出後的樣子。';
-  if (mode === 'edit') drawEditor(card); else drawPreview(card);
+    ? '拖曳四個藍色圓點對準證件的四個角，歪的、斜拍的都會被拉正。'
+      + (isPhone ? '兩指可以放大縮小，放大後單指拖曳空白處可移動畫面。' : '滑鼠滾輪可以放大縮小，放大後拖曳空白處可移動畫面。')
+    : '這是輸出後的樣子。照片歪了或背景太多，再按「裁邊／拉正」。';
+  if (mode === 'edit') { card.zoom = 1; card.ox = 0; card.oy = 0; drawEditor(card); }
+  else drawPreview(card);
 }
 
 function rotateCard(card) {
@@ -133,26 +135,48 @@ function rotateCard(card) {
   const c = card.corners;
   card.corners = [rot(c[3]), rot(c[0]), rot(c[1]), rot(c[2])];
   card.warped = null;
+  card.zoom = 1; card.ox = 0; card.oy = 0;
   drawEditor(card);
 }
 
-/* ---------- 角落校正畫面 ---------- */
+/* ---------- 角落校正畫面（可縮放、平移） ---------- */
 function stageWidth(card) {
   return Math.max(200, card.node.querySelector('.stage').clientWidth || 600);
 }
+// 把縮放和平移限制在照片範圍內
+function clampView(card) {
+  const { w, h } = card.view, z = card.zoom = Math.min(8, Math.max(1, card.zoom || 1));
+  card.ox = Math.min(0, Math.max(w - w * z, card.ox || 0));
+  card.oy = Math.min(0, Math.max(h - h * z, card.oy || 0));
+}
+// 角落（0~1）↔ 畫面座標
+function toScreen(card, [x, y]) {
+  const { w, h } = card.view;
+  return [x * w * card.zoom + card.ox, y * h * card.zoom + card.oy];
+}
+function toNorm(card, px, py) {
+  const { w, h } = card.view;
+  return [Math.min(1, Math.max(0, (px - card.ox) / (w * card.zoom))),
+          Math.min(1, Math.max(0, (py - card.oy) / (h * card.zoom)))];
+}
+
 function drawEditor(card, loupe) {
   const { src, canvas } = card;
   const dpr = window.devicePixelRatio || 1;
   const maxW = stageWidth(card), maxH = Math.max(260, window.innerHeight * 0.6);
   const k = Math.min(maxW / src.width, maxH / src.height);
   const w = Math.round(src.width * k), h = Math.round(src.height * k);
-  canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
-  canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  }
   card.view = { w, h };
+  clampView(card);
   const ctx = canvas.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.drawImage(src, 0, 0, w, h);
-  const pts = card.corners.map(([x, y]) => [x * w, y * h]);
+  ctx.clearRect(0, 0, w, h);
+  ctx.drawImage(src, card.ox, card.oy, w * card.zoom, h * card.zoom);
+  const pts = card.corners.map(c => toScreen(card, c));
   // 框外變暗
   ctx.save();
   ctx.fillStyle = 'rgba(0,0,0,.45)';
@@ -167,14 +191,21 @@ function drawEditor(card, loupe) {
     ctx.fillStyle = card.dragIdx === i ? 'rgba(63,169,255,.9)' : 'rgba(63,169,255,.55)';
     ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
   });
+  if (card.zoom > 1.01) {
+    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(6, h - 30, 74, 24);
+    ctx.fillStyle = '#fff'; ctx.font = '14px system-ui'; ctx.textBaseline = 'middle';
+    ctx.fillText(`放大 ${card.zoom.toFixed(1)}×`, 12, h - 18);
+  }
   // 放大鏡：拖曳時手指會擋住角落，所以放大顯示
   if (loupe) {
-    const [px, py] = pts[loupe.idx];
-    const R = 55, Z = 3;
+    const [px] = pts[loupe.idx];
+    const R = 55, Z = 3 * card.zoom;
     const lx = px < w / 2 ? w - R - 8 : R + 8, ly = R + 8;
-    const sx = px / k, sy = py / k, sr = R / (k * Z);
+    const [cx, cy] = card.corners[loupe.idx];
+    const sx = cx * src.width, sy = cy * src.height, sr = R / (k * Z);
     ctx.save();
     ctx.beginPath(); ctx.arc(lx, ly, R, 0, Math.PI * 2); ctx.clip();
+    ctx.fillStyle = '#000'; ctx.fillRect(lx - R, ly - R, R * 2, R * 2);
     ctx.drawImage(src, sx - sr, sy - sr, sr * 2, sr * 2, lx - R, ly - R, R * 2, R * 2);
     ctx.strokeStyle = '#ff3b30'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(lx - 12, ly); ctx.lineTo(lx + 12, ly); ctx.moveTo(lx, ly - 12); ctx.lineTo(lx, ly + 12); ctx.stroke();
@@ -183,40 +214,89 @@ function drawEditor(card, loupe) {
   }
 }
 
+// 以畫面上 (px,py) 為中心縮放
+function zoomAt(card, px, py, factor) {
+  const old = card.zoom, nz = Math.min(8, Math.max(1, old * factor));
+  card.ox = px - (px - card.ox) * nz / old;
+  card.oy = py - (py - card.oy) * nz / old;
+  card.zoom = nz;
+}
+
 function setupDrag(card) {
   const cv = card.canvas;
+  const ptrs = new Map();       // 目前按在畫面上的手指
+  let pan = null, pinch = null;
   const pos = e => {
     const r = cv.getBoundingClientRect();
     return [e.clientX - r.left, e.clientY - r.top];
   };
+  const pinchInfo = () => {
+    const [a, b] = [...ptrs.values()];
+    return { d: Math.hypot(a[0] - b[0], a[1] - b[1]), m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
+  };
+
   cv.addEventListener('pointerdown', e => {
     if (card.mode !== 'edit') return;
-    const [x, y] = pos(e), { w, h } = card.view;
+    try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    ptrs.set(e.pointerId, pos(e));
+    e.preventDefault();
+    if (ptrs.size === 2) {            // 第二根手指：改成兩指縮放
+      card.dragIdx = null; pan = null;
+      pinch = pinchInfo();
+      drawEditor(card);
+      return;
+    }
+    if (ptrs.size > 2) return;
+    const [x, y] = pos(e);
     let best = -1, bd = 40;
-    card.corners.forEach(([cx, cy], i) => {
-      const d = Math.hypot(cx * w - x, cy * h - y);
+    card.corners.forEach((c, i) => {
+      const [sx, sy] = toScreen(card, c);
+      const d = Math.hypot(sx - x, sy - y);
       if (d < bd) { bd = d; best = i; }
     });
-    if (best < 0) return;
-    card.dragIdx = best;
-    cv.setPointerCapture(e.pointerId);
-    drawEditor(card, { idx: best });
-    e.preventDefault();
+    if (best >= 0) { card.dragIdx = best; drawEditor(card, { idx: best }); }
+    else if (card.zoom > 1) pan = { x, y, ox: card.ox, oy: card.oy };
   });
+
   cv.addEventListener('pointermove', e => {
-    if (card.dragIdx == null) return;
-    const [x, y] = pos(e), { w, h } = card.view;
-    card.corners[card.dragIdx] = [Math.min(1, Math.max(0, x / w)), Math.min(1, Math.max(0, y / h))];
-    card.warped = null;
-    drawEditor(card, { idx: card.dragIdx });
+    if (!ptrs.has(e.pointerId)) return;
+    ptrs.set(e.pointerId, pos(e));
+    if (pinch && ptrs.size >= 2) {
+      const now = pinchInfo();
+      zoomAt(card, now.m[0], now.m[1], now.d / pinch.d);
+      card.ox += now.m[0] - pinch.m[0]; card.oy += now.m[1] - pinch.m[1];
+      pinch = now;
+      drawEditor(card);
+      return;
+    }
+    const [x, y] = pos(e);
+    if (card.dragIdx != null) {
+      card.corners[card.dragIdx] = toNorm(card, x, y);
+      card.warped = null;
+      drawEditor(card, { idx: card.dragIdx });
+    } else if (pan) {
+      card.ox = pan.ox + x - pan.x; card.oy = pan.oy + y - pan.y;
+      drawEditor(card);
+    }
   });
-  const end = () => {
-    if (card.dragIdx == null) return;
-    card.dragIdx = null;
-    drawEditor(card);
+
+  const end = e => {
+    ptrs.delete(e.pointerId);
+    if (ptrs.size < 2) pinch = null;
+    if (ptrs.size === 0) { pan = null; card.dragIdx = null; }
+    if (card.mode === 'edit') drawEditor(card);
   };
   cv.addEventListener('pointerup', end);
   cv.addEventListener('pointercancel', end);
+
+  // 電腦：滑鼠滾輪縮放
+  cv.addEventListener('wheel', e => {
+    if (card.mode !== 'edit') return;
+    e.preventDefault();
+    const [x, y] = pos(e);
+    zoomAt(card, x, y, e.deltaY < 0 ? 1.2 : 1 / 1.2);
+    drawEditor(card);
+  }, { passive: false });
 }
 
 /* ---------- 拉正（透視校正） ---------- */
@@ -309,16 +389,12 @@ function renderFinal(card) {
   ctx.rotate(-30 * Math.PI / 180);
   ctx.globalAlpha = st.opacity / 100;
   ctx.fillStyle = st.color;
-  // 細白邊讓深色證件上也看得清楚
-  ctx.lineWidth = Math.max(1, fs * 0.06);
-  ctx.strokeStyle = 'rgba(255,255,255,.7)';
   let row = 0;
   for (let y = -diag; y <= diag; y += stepY, row++) {
     const off = (row % 2) * stepX / 2;
     for (let x = -diag - off; x <= diag; x += stepX) {
       lines.forEach((l, i) => {
         const ly = y + (i - (lines.length - 1) / 2) * lineH;
-        ctx.strokeText(l, x, ly);
         ctx.fillText(l, x, ly);
       });
     }
