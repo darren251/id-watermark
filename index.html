@@ -2,6 +2,8 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
+<!-- 安全政策：只准載入自己的檔案，並禁止 App 連網，就算程式被竄改，瀏覽器也會擋下照片外傳 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>證件浮水印</title>
 <meta name="theme-color" content="#1f4e8c">
@@ -41,9 +43,9 @@
   <section class="panel">
     <h2>2. 浮水印樣式</h2>
     <div class="colors" role="radiogroup" aria-label="顏色">
-      <label><input type="radio" name="color" value="#4a4a4a"><span style="background:#4a4a4a"></span>灰</label>
-      <label><input type="radio" name="color" value="#d11a1a"><span style="background:#d11a1a"></span>紅</label>
-      <label><input type="radio" name="color" value="#1546c0"><span style="background:#1546c0"></span>藍</label>
+      <label><input type="radio" name="color" value="#4a4a4a"><span class="sw-gray"></span>灰</label>
+      <label><input type="radio" name="color" value="#d11a1a"><span class="sw-red"></span>紅</label>
+      <label><input type="radio" name="color" value="#1546c0"><span class="sw-blue"></span>藍</label>
     </div>
     <label class="range">字的大小 <input id="size" type="range" min="3" max="12" step="0.5"></label>
     <label class="range">透明度（越右越明顯）<input id="opacity" type="range" min="15" max="80" step="5"></label>

@@ -46,3 +46,6 @@ button { font: inherit; cursor: pointer; }
 .actions { position: sticky; bottom: 0; text-align: center; padding-bottom: max(14px, env(safe-area-inset-bottom)); }
 .primary { width: 100%; padding: 14px; font-size: 1.1rem; font-weight: 700; background: #1f8c4e; color: #fff; border: none; border-radius: 10px; margin-bottom: 6px; }
 .primary:disabled { opacity: .5; }
+.sw-gray { background: #4a4a4a; }
+.sw-red { background: #d11a1a; }
+.sw-blue { background: #1546c0; }
